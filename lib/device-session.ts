@@ -31,7 +31,7 @@ export async function sessionToken(){
 export async function deviceUser(passcode:string|undefined){
   const token=await sessionToken();if(!token)return null;
   const proof=(await cookies()).get(HOST_COOKIE)?.value;
-  const host=!!passcode&&passcode.length>=12&&!!proof&&proof===await hostProof(token,passcode);
+  const host=!!passcode&&passcode.length>=12&&equalProof(proof,await hostProof(token,passcode));
   return {userId:await memberId(token),displayName:'',email:'',fullName:null,host};
 }
 
