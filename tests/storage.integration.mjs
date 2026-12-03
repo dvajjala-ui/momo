@@ -53,5 +53,8 @@ try{
   await bucket.delete('test photo');assert.equal(await bucket.get('test photo'),null);
   const denied=createR2Bucket(r2Config(settings),async()=>new Response('Denied',{status:403}));
   await assert.rejects(denied.get('key'),/403/);
+  const gone=createR2Bucket(r2Config(settings),async()=>new Response(null,{status:404}));
+  await assert.doesNotReject(gone.delete('already-removed'));
   console.log('PASS signed private R2 upload/read/delete, content type, missing object and access denial');
+  console.log('PASS deleting an already-removed object is idempotent (never blocks account deletion)');
 }finally{await mf.dispose();}

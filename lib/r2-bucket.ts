@@ -43,6 +43,10 @@ export function createR2Bucket(config: R2Config, transport: typeof fetch = fetch
     },
     async delete(key: string) {
       const response = await request(key, 'DELETE');
+      // Deleting an object that is already gone is success. Deletion must never
+      // throw on 404, or a member whose photo is missing could never delete their
+      // account data (see lib/member-lifecycle.ts). Mirrors get()'s 404 handling.
+      if (response.status === 404) return;
       if (!response.ok) throw new Error(`Photo storage request failed (${response.status}).`);
     },
   };
