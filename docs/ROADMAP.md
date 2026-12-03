@@ -69,7 +69,7 @@ Guests can still leave whenever they want. The product should not publish “unt
 - Decide whether verified email should recover a lost device seat.
 - Complete physical-device and screen-reader testing.
 - Keep the seven removed moodboard images out of the working tree unless publication rights are documented. Continue using original replacements and attributed Wikimedia food photos.
-- Produce the two film briefs through a real video workflow. They remain briefs, not finished movies.
+- Film work lives in one place: [`character-films/`](character-films/README.md) is the detailed production library (six leads, an 8-episode ensemble series, brand ads and short conversations); [`video-series.md`](video-series.md) is the preserved short-form source. One short, *Make a wish (Sameer)*, is published under `docs/video-assets/`; the rest are written plans, not finished movies. Do not start a new parallel film script — extend the library. Generation scratch stays in the git-ignored `vibe_images/`, `vibe_videos/` and `output/` folders.
 
 ## Continuing rules
 
