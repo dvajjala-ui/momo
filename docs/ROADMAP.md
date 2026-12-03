@@ -50,13 +50,13 @@ The existing Site project remains owner-private. Its ID in `.openai/hosting.json
 
 ### First meetup
 
-Choose and confirm one real plan before publishing it:
+Confirm one real plan before publishing it. The owner has already chosen the venue (**Kitab Ghar**, Ahmedabad) and a **6:00 pm** start; see the "First real event" block in [PRODUCTION_REQUIREMENTS.md](PRODUCTION_REQUIREMENTS.md) for the source of truth. Still required before publishing:
 
-- Kitab Khana/Kitab Ghar or Sindhu Bhavan, with city and full public address
-- calendar date, 5:00 pm start and a clear planned end time
+- the exact public street address for the chosen Kitab Ghar location
+- the calendar date and a clear planned end time
 - named host
 - attendee capacity
-- full per-person cost
+- full per-person cost (including taxes or minimum order)
 - moderation contact and emergency/venue-exit plan
 
 Guests can still leave whenever they want. The product should not publish “until bored” as the only end-time information.
