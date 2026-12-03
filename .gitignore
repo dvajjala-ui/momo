@@ -55,6 +55,7 @@ next-env.d.ts
 # copies in Git; never the multi-megabyte masters or one-off QA frames.
 /vibe_videos/
 /vibe_images/
+/output/
 /docs/video-assets/frames/
 /docs/video-assets/*.mp4
 !/docs/video-assets/momo-film-05-make-a-wish-30s-web.mp4
