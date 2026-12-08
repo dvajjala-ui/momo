@@ -28,17 +28,39 @@ jobs:
       - run: pnpm exec tsc --noEmit
       - run: pnpm lint
 
-  # A build + disposable-test job (pnpm run build, then pnpm test, then
-  # `next build`) belongs here too. It is intentionally left out for now: on a
-  # clean CI runner `pnpm run build` (the Cloudflare/Sites Vinext build via
-  # scripts/run-framework.mjs, portable profile) fails within a few seconds for a
-  # reason that needs the run logs to diagnose, and it could not be reproduced
-  # from this environment (Node was not installed locally). Keeping only the
-  # typecheck+lint gate means CI stays a reliable green signal instead of being
-  # permanently red. To finish this: reinstall Node >= 22.13, run
-  # `pnpm install --frozen-lockfile && pnpm run build && pnpm test` locally to
-  # find the CI build failure, then add the job:
-  #   build-test:
-  #     runs-on: ubuntu-latest
-  #     steps: [checkout, pnpm setup, node setup, install,
-  #             'pnpm run build', 'pnpm test', 'pnpm exec next build' (MOMO_TARGET=next)]
+  # Temporary diagnostic: the Cloudflare/Sites build fails fast on a clean CI
+  # runner and the logs are not readable without signing in. This job captures
+  # the build output into the run summary and as annotations (both visible
+  # logged-out) so the failure can be diagnosed, then it will be replaced by a
+  # proper build + test job. continue-on-error keeps the green gate above intact.
+  build-debug:
+    name: Build diagnostics (temporary)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec next typegen
+      - name: Cloudflare/Sites build (capture output)
+        run: |
+          set +e
+          pnpm run build > build.log 2>&1
+          code=$?
+          echo "pnpm run build exit code: $code"
+          {
+            echo "## pnpm run build (exit $code)"
+            echo ""
+            echo '```'
+            tail -n 80 build.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          # Surface the most relevant lines as annotations (visible logged-out).
+          grep -niE "error|fail|cannot|not found|undefined|exception|enoent" build.log | tail -n 8 | while IFS= read -r line; do
+            echo "::error::build: ${line}"
+          done
+          exit 0
