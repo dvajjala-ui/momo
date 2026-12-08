@@ -63,6 +63,8 @@ assert('message saved',await call('/api/community',{action:'message',room:'weeke
 assert('rate limit',await call('/api/community',{action:'message',room:'weekend',body:'too fast'}),429);
 const chat=await call('/api/community?view=chat&room=weekend');const m=chat.data.messages[0];if(m.user_id||m.phone||m.email||m.nickname!=='Chutney'||m.age!==16||m.gender!=='Woman')throw Error('Chat profile/privacy failure');console.log('PASS chat shows nickname, age and gender without identity or contact details');
 assert('report saved',await call('/api/community',{action:'report',messageId:m.id,reason:'Test moderation'},'other'),200);
+assert('duplicate report is idempotent',await call('/api/community',{action:'report',messageId:m.id,reason:'Second attempt'},'other'),200);
+if((await db.prepare('SELECT COUNT(*) AS n FROM reports WHERE message_id=? AND user_id=?').bind(m.id,otherDbId).first()).n!==1)throw Error('Duplicate report created a second row');console.log('PASS duplicate message reports are deduplicated per member');
 assert('block saved',await call('/api/community',{action:'block',messageId:m.id},'other'),200);
 const blocked=await call('/api/community?view=chat&room=weekend',null,'other');if(blocked.data.messages.length)throw Error('Block failed');console.log('PASS blocked messages hidden');
 assert('member cannot publish',await call('/api/community',{action:'event'}),403);
