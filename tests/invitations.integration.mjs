@@ -177,4 +177,17 @@ try{
  assert('a newer accepted attempt removes the older request from attention',resolvedAttempt.data.total===0&&resolvedAttempt.data.stageCounts.attention===0&&resolvedAttempt.data.emailInvites.length===0);
  assert('invalid host filter rejected',(await call(null,'host','/api/community?view=hostEmailRequests&filter=unexpected')).status===400);
  assert('member cannot search host request history',(await call(null,'member',searchPath)).status===403);
+ // --- Phone (WhatsApp) verification OTP: begin, cooldown, wrong code, forged signature, verify, reuse ---
+ const phoneWebhook=async(value,valid=true)=>{const body=JSON.stringify({object:'whatsapp_business_account',entry:[{changes:[{field:'messages',value:{metadata:{phone_number_id:'123456789'},...value}}]}]});const signature=createHmac('sha256',valid?'local-secret':'wrong').update(body).digest('hex');return (await mf.dispatchFetch('https://momo.test/api/whatsapp/webhook',{method:'POST',headers:{'Content-Type':'application/json','x-hub-signature-256':'sha256='+signature},body})).status};
+ const inbound=code=>({messages:[{type:'text',from:'12025550123',text:{body:'MOMO VERIFY '+code}}]});
+ const phoneVerified=async user=>(await call(null,user,'/api/phone-verification')).data.verified;
+ assert('phone invite saved',(await call({action:'invite',phone:'+12025550123',city:'Test city',consent:true,foodTheme:'menu',letterStyle:'notebook'},'phoneuser')).status===200);
+ const begin=await call({action:'verifyPhone'},'phoneuser');assert('phone verification begins',begin.status===200&&typeof begin.data.url==='string');
+ const phoneCode=decodeURIComponent(begin.data.url).match(/MOMO VERIFY ([a-f0-9]{32})/)[1];
+ assert('phone verification cooldown blocks an immediate resend',(await call({action:'verifyPhone'},'phoneuser')).status===400);
+ assert('a wrong inbound code is accepted but does not verify',(await phoneWebhook(inbound('0'.repeat(32))))===200&&(await phoneVerified('phoneuser'))===false);
+ assert('a forged inbound signature is rejected and does not verify',(await phoneWebhook(inbound(phoneCode),false))===403&&(await phoneVerified('phoneuser'))===false);
+ assert('a signed inbound code verifies the number',(await phoneWebhook(inbound(phoneCode)))===200&&(await phoneVerified('phoneuser'))===true);
+ assert('the verified code is consumed',(await db.prepare('SELECT code_hash FROM phone_verifications WHERE user_id=?').bind(userIdFor('phoneuser')).first()).code_hash===null);
+ assert('a reused code does not create a second verification',(await phoneWebhook(inbound(phoneCode)))===200&&(await db.prepare('SELECT COUNT(*) AS n FROM phone_verifications WHERE user_id=? AND verified_at IS NOT NULL').bind(userIdFor('phoneuser')).first()).n===1);
 }finally{await mf.dispose()}
