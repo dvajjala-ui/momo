@@ -46,4 +46,12 @@ jobs:
       - run: pnpm exec next build
         env:
           MOMO_TARGET: next
-      - run: pnpm test
+      - name: Tests
+        run: |
+          set +e
+          pnpm test 2>&1 | tee test.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" != "0" ]; then
+            grep -niE "FAIL|Error|assert|throw|TypeError|undefined|at Object|at async" test.log | tail -20 | while IFS= read -r line; do echo "::error::test: $line"; done
+          fi
+          exit "$code"
