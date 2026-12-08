@@ -46,21 +46,28 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec next typegen
-      - name: Cloudflare/Sites build (capture output)
+      - name: Diagnose build, tests and next build (capture exit codes)
         run: |
           set +e
-          pnpm run build > build.log 2>&1
-          code=$?
-          echo "pnpm run build exit code: $code"
-          {
-            echo "## pnpm run build (exit $code)"
-            echo ""
-            echo '```'
-            tail -n 80 build.log
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-          # Surface the most relevant lines as annotations (visible logged-out).
-          grep -niE "error|fail|cannot|not found|undefined|exception|enoent" build.log | tail -n 8 | while IFS= read -r line; do
-            echo "::error::build: ${line}"
+          pnpm run build > build.log 2>&1; b=$?
+          pnpm test > test.log 2>&1; t=$?
+          MOMO_TARGET=next pnpm exec next build > next.log 2>&1; n=$?
+          echo "::warning::EXIT CODES  build=$b  test=$t  next_build=$n"
+          for entry in "build:$b:build.log" "test:$t:test.log" "next:$n:next.log"; do
+            name="${entry%%:*}"; rest="${entry#*:}"; code="${rest%%:*}"; log="${rest##*:}"
+            echo "=== $name exit=$code ==="
+            tail -n 15 "$log"
+            {
+              echo "## $name (exit $code)"
+              echo ""
+              echo '```'
+              tail -n 60 "$log"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            if [ "$code" != "0" ]; then
+              grep -niE "error|fail|cannot|not found|undefined|exception|enoent|assert" "$log" | tail -n 6 | while IFS= read -r line; do
+                echo "::error::${name}: ${line}"
+              done
+            fi
           done
           exit 0
