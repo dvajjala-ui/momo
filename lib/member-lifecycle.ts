@@ -5,6 +5,10 @@ import {db,bucket,photosEnabled} from './momo-server';
 export async function deleteMemberData(userId:string,now=Date.now()){
   const p=await db().prepare('SELECT photo FROM profiles WHERE id=?').bind(userId).first<{photo:string|null}>();
   if(p?.photo&&photosEnabled())await bucket().delete(p.photo);
+  // Only wishes this member joined but does not own can change status once their
+  // join is removed; their own wishes are deleted. Capture those before the batch
+  // so the status recompute is scoped to them instead of rewriting every wish row.
+  const affectedWishes=(await db().prepare('SELECT DISTINCT j.wish_id AS id FROM wish_joins j JOIN wishes w ON w.id=j.wish_id WHERE j.user_id=? AND w.user_id<>?').bind(userId,userId).all<{id:string}>()).results.map(r=>r.id);
   await db().batch([
     db().prepare("UPDATE email_deliveries SET user_id='',revision='',unsubscribe_hash=NULL,message_id=NULL,error=NULL,status='withdrawn',updated=? WHERE user_id=?").bind(now,userId),
     db().prepare('DELETE FROM email_invites WHERE user_id=?').bind(userId),
@@ -19,7 +23,6 @@ export async function deleteMemberData(userId:string,now=Date.now()){
     db().prepare('DELETE FROM blocks WHERE user_id=? OR blocked_id=?').bind(userId,userId),
     db().prepare('DELETE FROM wish_joins WHERE user_id=? OR wish_id IN (SELECT id FROM wishes WHERE user_id=?)').bind(userId,userId),
     db().prepare('DELETE FROM wishes WHERE user_id=?').bind(userId),
-    db().prepare("UPDATE wishes SET status=CASE WHEN (SELECT COUNT(*) FROM wish_joins j WHERE j.wish_id=wishes.id)>=spots THEN 'ready' ELSE 'open' END"),
     db().prepare('DELETE FROM member_controls WHERE user_id=?').bind(userId),
     db().prepare('DELETE FROM nickname_claims WHERE user_id=?').bind(userId),
     db().prepare('DELETE FROM host_messages WHERE user_id=?').bind(userId),
@@ -30,4 +33,8 @@ export async function deleteMemberData(userId:string,now=Date.now()){
     db().prepare("UPDATE admin_audit SET actor_id=CASE WHEN actor_id=? THEN 'deleted-member' ELSE actor_id END,subject_id=CASE WHEN subject_id=? THEN 'deleted-member' ELSE subject_id END WHERE actor_id=? OR subject_id=?").bind(userId,userId,userId,userId),
     db().prepare('DELETE FROM profiles WHERE id=?').bind(userId),
   ]);
+  if(affectedWishes.length){
+    const placeholders=affectedWishes.map(()=>'?').join(',');
+    await db().prepare(`UPDATE wishes SET status=CASE WHEN (SELECT COUNT(*) FROM wish_joins j WHERE j.wish_id=wishes.id)>=spots THEN 'ready' ELSE 'open' END WHERE id IN (${placeholders})`).bind(...affectedWishes).run();
+  }
 }
