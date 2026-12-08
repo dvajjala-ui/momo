@@ -28,15 +28,9 @@ jobs:
       - run: pnpm exec tsc --noEmit
       - run: pnpm lint
 
-  # Temporary diagnostic: the Cloudflare/Sites build fails fast on a clean CI
-  # runner and the logs are not readable without signing in. This job captures
-  # the build output into the run summary and as annotations (both visible
-  # logged-out) so the failure can be diagnosed, then it will be replaced by a
-  # proper build + test job. continue-on-error keeps the green gate above intact.
-  build-debug:
-    name: Build diagnostics (temporary)
+  build-test:
+    name: Build and tests
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -46,28 +40,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec next typegen
-      - name: Diagnose build, tests and next build (capture exit codes)
-        run: |
-          set +e
-          pnpm run build > build.log 2>&1; b=$?
-          MOMO_TARGET=next pnpm exec next build > next.log 2>&1; n=$?
-          pnpm test > test.log 2>&1; t=$?
-          echo "::warning::EXIT CODES  build=$b  test=$t  next_build=$n"
-          for entry in "build:$b:build.log" "test:$t:test.log" "next:$n:next.log"; do
-            name="${entry%%:*}"; rest="${entry#*:}"; code="${rest%%:*}"; log="${rest##*:}"
-            echo "=== $name exit=$code ==="
-            tail -n 15 "$log"
-            {
-              echo "## $name (exit $code)"
-              echo ""
-              echo '```'
-              tail -n 60 "$log"
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
-            if [ "$code" != "0" ]; then
-              grep -niE "error|fail|cannot|not found|undefined|exception|enoent|assert" "$log" | tail -n 6 | while IFS= read -r line; do
-                echo "::error::${name}: ${line}"
-              done
-            fi
-          done
-          exit 0
+      # Both builds run before the tests: the Cloudflare/Sites build produces
+      # dist/ and the Next build produces .next/, which the integration tests load.
+      - run: pnpm run build
+      - run: pnpm exec next build
+        env:
+          MOMO_TARGET: next
+      - run: pnpm test

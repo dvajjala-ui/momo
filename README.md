@@ -52,19 +52,14 @@ Local SQLite is for development. Vercel's `/tmp` fallback is temporary, even whe
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm exec next typegen
-pnpm exec tsc --noEmit
-$env:MOMO_TARGET='next'; pnpm exec next build    # PowerShell: the Vercel build
-pnpm run build                     # the Cloudflare/Sites build
+pnpm exec next typegen              # generate route types (needed before tsc and the builds)
+pnpm run typecheck                 # tsc --noEmit
 pnpm lint
-node tests/community.integration.mjs
-node tests/invitations.integration.mjs
-node tests/chat-ticket.integration.mjs
-node tests/gateway.integration.mjs
-node tests/chat-live.test.mjs
-node tests/chat-poll.test.mjs
-node tests/realtime.integration.mjs
-node tests/storage.integration.mjs
+pnpm run build                     # the Cloudflare/Sites build; also produces dist/ that the tests load
+pnpm test                          # the disposable unit + integration suite (run after the build)
+pnpm exec next build               # the Vercel/Next build (set MOMO_TARGET=next; PowerShell: $env:MOMO_TARGET='next')
 ```
 
-The integration tests run against a disposable local Worker/D1 and cover permissions, invite privacy, chat, moderation, the wish wall and WhatsApp callbacks. They never contact real recipients.
+`pnpm test` runs `scripts/run-tests.mjs`, which executes every `tests/*.integration.mjs` and `tests/*.test.mjs` in order and stops at the first failure. It excludes the `tests/hosted-*-probe.mjs` scripts, which hit live infrastructure and need real credentials. The disposable suite runs against a local Worker/D1 (Miniflare) and covers permissions, invite privacy, chat, moderation, the wish wall and WhatsApp callbacks; it never contacts real recipients.
+
+CI (`.github/workflows/ci.yml`) runs typegen + typecheck + lint on every push to `main` and on pull requests.
