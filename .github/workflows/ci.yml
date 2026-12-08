@@ -50,8 +50,8 @@ jobs:
         run: |
           set +e
           pnpm run build > build.log 2>&1; b=$?
-          pnpm test > test.log 2>&1; t=$?
           MOMO_TARGET=next pnpm exec next build > next.log 2>&1; n=$?
+          pnpm test > test.log 2>&1; t=$?
           echo "::warning::EXIT CODES  build=$b  test=$t  next_build=$n"
           for entry in "build:$b:build.log" "test:$t:test.log" "next:$n:next.log"; do
             name="${entry%%:*}"; rest="${entry#*:}"; code="${rest%%:*}"; log="${rest##*:}"
