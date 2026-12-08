@@ -66,7 +66,7 @@ assert('report saved',await call('/api/community',{action:'report',messageId:m.i
 assert('block saved',await call('/api/community',{action:'block',messageId:m.id},'other'),200);
 const blocked=await call('/api/community?view=chat&room=weekend',null,'other');if(blocked.data.messages.length)throw Error('Block failed');console.log('PASS blocked messages hidden');
 assert('member cannot publish',await call('/api/community',{action:'event'}),403);
-assert('host can publish',await call('/api/community',{action:'event',title:'Test meetup',date:'2026-11-01T18:00:00+05:30',venue:'Test venue',cost:'Pay at venue',description:'Local testing only',category:'Food'},'host'),200);
+assert('host can publish',await call('/api/community',{action:'event',title:'Test meetup',date:new Date(Date.now()+7*86400000).toISOString(),venue:'Test venue',cost:'Pay at venue',description:'Local testing only',category:'Food'},'host'),200);
 const home=await call('/api/community',null,null);const eventId=home.data.events[0].id;
 const guidedStart=new Date(Date.now()+2*86400000).toISOString(),guidedEnd=new Date(Date.now()+2*86400000+2*3600000).toISOString();
 const guidedInput={action:'event',title:'Local guided plan',date:guidedStart,venue:'Disposable public venue, Test City',cost:'Own order',category:'Food',description:'This raw field must not replace guided details',planDetails:{hostName:'Local Host',endDate:guidedEnd,capacity:8,meetingPoint:'Public entrance',contact:'host@example.test',access:'Ask the venue about access',emergencyPlan:'Ask venue staff for help and use the marked exit.',notes:'Read and chat over a local test chai.',publicDetailsConfirmed:true}};
