@@ -43,5 +43,9 @@ export const migrations:{name:string;sql:string}[]=[
  {
   "name": "0010_profile_details",
   "sql": "ALTER TABLE `profiles` ADD `age` integer;--> statement-breakpoint\nALTER TABLE `profiles` ADD `gender` text;\n"
+ },
+ {
+  "name": "0011_event_capacity_end",
+  "sql": "ALTER TABLE `events` ADD `capacity` integer;--> statement-breakpoint\nALTER TABLE `events` ADD `end_date` text;--> statement-breakpoint\nALTER TABLE `profiles` ADD `last_upload` integer DEFAULT 0 NOT NULL;\n"
  }
 ];
