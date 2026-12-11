@@ -1,2 +1,4 @@
 import Momo from '../momo';
-export default function Page(){return <Momo view="chat"/>}
+export default function Page() {
+  return <Momo view="chat" />;
+}

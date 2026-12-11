@@ -1,3 +1,5 @@
 import Sidekicks from '../sidekicks';
 
-export default function SidekicksPage(){return <Sidekicks/>}
+export default function SidekicksPage() {
+  return <Sidekicks />;
+}

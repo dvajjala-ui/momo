@@ -1,0 +1,45 @@
+# Generated, vendored and tool-owned paths stay exactly as their source produced them.
+node_modules
+dist
+.next
+.vinext
+.wrangler
+.sites-runtime
+.vercel
+.data
+coverage
+pnpm-lock.yaml
+lib/migrations.generated.ts
+next-env.d.ts
+cloudflare-env.d.ts
+drizzle
+
+# Sites starter infrastructure and vendored shadcn components.
+build
+components/ui
+hooks/use-mobile.ts
+lib/connector-context.ts
+lib/connector-preview.d.ts
+lib/connectors.ts
+scripts/connector-preview
+scripts/execution-profile.mjs
+scripts/install-ci.mjs
+scripts/npm-install.mjs
+scripts/pnpm-install.mjs
+scripts/run-framework.mjs
+scripts/sites-env.mjs
+vite.config.ts
+
+# Documents, briefs and creative work are written by hand.
+*.md
+docs
+public
+assest
+output
+outputs
+race-short
+vibe_videos
+vibe_images
+examples
+.openai
+.github
